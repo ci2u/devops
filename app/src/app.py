@@ -1,7 +1,7 @@
 import os
 import socket
-import redis
 
+import redis
 from flask import Flask, jsonify
 
 app = Flask(__name__)
