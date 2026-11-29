@@ -1,7 +1,7 @@
 import os
 import socket
-import redis
 
+import redis
 from flask import Flask, jsonify
 
 app = Flask(__name__)
@@ -14,7 +14,7 @@ def count_visit():
         return None
     try:
         return cache.incr("visits")
-    except redit.RedisError:
+    except redis.RedisError:
         return None # exception to be logged later
 
 
