@@ -1,6 +1,5 @@
 import os
 import socket
-import sys
 
 import redis
 from flask import Flask, jsonify
