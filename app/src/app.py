@@ -14,7 +14,7 @@ def count_visit():
         return None
     try:
         return cache.incr("visits")
-    except redit.RedisError:
+    except redis.RedisError:
         return None # exception to be logged later
 
 

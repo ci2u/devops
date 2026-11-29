@@ -42,11 +42,15 @@ resource "azurerm_kubernetes_cluster" "aks" {
     type = "SystemAssigned"
   }
 
+  web_app_routing {
+    dns_zone_ids = []
+  }
+
   network_profile {
     network_plugin      = "azure"
     network_plugin_mode = "overlay"
     network_data_plane  = "cilium"
-    network_policy = "cilium"
+    network_policy      = "cilium"
     load_balancer_sku   = "standard"
   }
 
