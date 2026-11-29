@@ -40,8 +40,8 @@ Push my image to ACR (cost: a few cents)
 ## ✅ Step 6 – Terraform: AKS
 Deploy to AKS, LoadBalancer with public IP, collect evidence, `terraform destroy`
 
-## ⬜ Step 7 – CI with GitHub Actions
-Lint + tests, docker build, smoke test, image scan, terraform validate
+## ✅ Step 7 – CI with GitHub Actions
+Ruff lint, pytest, docker build, terraform fmt + validate
 
 ## ⬜ Step 8 – CD with GitHub Actions + OIDC
 Passwordless deploy to AKS, least-privilege roles
