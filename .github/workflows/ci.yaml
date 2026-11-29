@@ -18,7 +18,7 @@ jobs:
       - name: Install dependencies
         run: pip install -r app/requirements-dev.txt
 
-      - name: Linkt
+      - name: Lint
         run: ruff check app/
 
       - name: Run tests
