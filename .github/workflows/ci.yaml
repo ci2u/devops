@@ -47,3 +47,31 @@ jobs:
 
       - name: Terraform validate
         run: terraform validate
+
+  publish:
+    needs: [build, terraform]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write          # allows the job to request an OIDC token
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Azure login (OIDC)
+        uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Log in to ACR
+        run: az acr login --name ${{ vars.ACR_NAME }}
+
+      - name: Build and push
+        run: |
+          IMAGE=${{ vars.ACR_NAME }}.azurecr.io/hello-devops
+          docker build --build-arg APP_VERSION=${{ github.sha }} \
+            -t $IMAGE:${{ github.sha }} -t $IMAGE:latest ./app
+          docker push $IMAGE:${{ github.sha }}
+          docker push $IMAGE:latest
