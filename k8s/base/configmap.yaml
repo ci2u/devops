@@ -4,4 +4,4 @@ metadata:
   name: hello-devops-config
   namespace: hello-devops
 data:
-  GREETING: "Hello from a ConfigMap V2!"
+  GREETING: "Hello from a CI/CD pipeline!"
