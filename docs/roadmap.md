@@ -43,7 +43,7 @@ Deploy to AKS, LoadBalancer with public IP, collect evidence, `terraform destroy
 ## ✅ Step 7 – CI with GitHub Actions
 Ruff lint, pytest, docker build, terraform fmt + validate
 
-## ⬜ Step 8 – CD with GitHub Actions + OIDC
+## ✅ Step 8 – CD with GitHub Actions + OIDC
 Passwordless deploy to AKS, least-privilege roles
 
 ## ⬜ Step 9 – Documentation
