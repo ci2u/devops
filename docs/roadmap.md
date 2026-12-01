@@ -46,11 +46,9 @@ Ruff lint, pytest, docker build, terraform fmt + validate
 ## ✅ Step 8 – CD with GitHub Actions + OIDC
 Passwordless deploy to AKS, least-privilege roles
 
-## ⬜ Step 9 – Documentation
+## ✅ Step 9 – Documentation
 README, architecture diagram, cost notes, lab journal, screenshots
 
-## Optional extras (when time allows)
-- Multi-stage Dockerfile, read-only filesystem
-- HPA autoscaling, PodDisruptionBudget, NetworkPolicy, Pod Security "restricted"
-- Kustomize or Helm
-- Redis in Kubernetes (StatefulSet / PVC)
+## ⬜ Step 10 – Azure DevOps
+
+## ⬜ Step 11 - Ansible
