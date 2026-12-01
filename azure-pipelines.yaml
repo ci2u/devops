@@ -1,0 +1,60 @@
+trigger:
+  branches:
+    include: [main]
+
+pr:
+  branches:
+    include: [main]
+
+pool:
+  vmImage: ubuntu-latest    # Microsoft-hosted agent
+
+stages:
+  - stage: CI
+    displayName: CI
+    jobs:
+      - job: build
+        displayName: Lint, test, build
+        steps:
+          - checkout: self
+
+          - script: |
+              set -euo pipefail
+              python3 -m venv .venv
+              . .venv/bin/activate
+              pip install -r app/requirements-dev.txt
+              ruff check app/
+              PYTHONPATH=app/src pytest app/tests --junitxml=test-results.xml
+            displayName: Lint and unit tests
+
+          - task: PublishTestResults@2
+            condition: always()
+            displayName: Publish test results
+            inputs:
+              testResultsFiles: test-results.xml
+
+          - script: docker build -t hello-devops:$(Build.SourceVersion) ./app
+            displayName: Docker build
+
+      - job: terraform
+        displayName: Terraform checks
+        steps:
+          - checkout: self
+
+          - script: |
+              set -euo pipefail
+              wget -qO- https://apt.releases.hashicorp.com/gpg | sudo gpg --dearmor -o /usr/share/keyrings/hashicorp.gpg
+              echo "deb [signed-by=/usr/share/keyrings/hashicorp.gpg] https://apt.releases.hashicorp.com $(lsb_release -cs) main" \
+                | sudo tee /etc/apt/sources.list.d/hashicorp.list
+              sudo apt-get update -qq
+              sudo apt-get install -y -qq terraform
+              terraform version
+            displayName: Install Terraform
+            
+          - script: |
+              set -euo pipefail
+              terraform fmt -check -recursive
+              terraform init -backend=false
+              terraform validate
+            workingDirectory: infra
+            displayName: fmt, init, validate
