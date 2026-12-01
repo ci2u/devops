@@ -7,7 +7,7 @@ Sample python web app built as:
 - docker compose (app + redis as visit counter)
 - kubernetes cluster
 
-Build Azure Container Registry and Azure Kubernetes Services (AKS) with Terraform.
+Build Azure Container Registry and Azure Kubernetes Service (AKS) with Terraform.
 
 Created CI/CD pipeline for:
 - continuous integration (build job: install dependencies, pytest & linter and docker build. Terraform job: terraform fmt and validate)
@@ -52,10 +52,16 @@ Python/Flask · Docker · Docker Compose · Kubernetes · Kustomize · Terraform
 - Every image has an immutable tag (the commit SHA), and `/version` in the running app returns the same SHA in order to trace exactly which commit is running.
 
 ## Repository layout
-app/  infra/  k8s/  .github/workflows/  docs/
+```
+app/                    Sample python app (web app using Flask), DockerFile
+infra/                  Terraform (resource group, ACR, AKS)  
+k8s/base/               Kubernetes manifests
+k8s/overlays/aks/       Kustomize overlay for AKS
+.github/workflows/      CI/CD pipeline
+docs/                   Roadmap and evidence
 
 ## How to run it
-- Locally (docker compose)
+### Locally (Docker Compose)
 ```bash
 docker compose up --build
 curl http://localhost:8080/          # greeting, hostname, visit counter
@@ -63,7 +69,7 @@ curl http://localhost:8080/healthz
 docker compose down
 ```
 
- - on Azure (terraform apply → merge to main).
+ ### On Azure
 ```bash
 cd infra
 terraform init
@@ -76,7 +82,8 @@ Then set the GitHub repo variables `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_
 kubectl get svc -n hello-devops      # EXTERNAL-IP of the LoadBalancer
 curl http://<EXTERNAL-IP>/version    # commit SHA of the last merge
 ```
-** cleanup **
+
+### Cleanup
 ```bash
 terraform destroy
 gh variable set AZURE_ENABLED --body "false"
@@ -94,9 +101,9 @@ The lab is built to be cheap and short-lived:
 
 ## Evidence
 
-![RoadMap](docs/roadmap.md)
+[RoadMap](docs/roadmap.md)
 
-![docs/evidence/](docs/evidence/)
+[docs/evidence/](docs/evidence/)
 
 ![ACR and AKS resources in Azure](docs/evidence/2026-11-26/screenshots/lab06_RG_ACR_AKS.png)
 
