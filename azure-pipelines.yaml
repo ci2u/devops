@@ -9,6 +9,9 @@ pr:
 pool:
   vmImage: ubuntu-latest    # Microsoft-hosted agent
 
+variables:
+  - group: devopslab
+
 stages:
   - stage: CI
     displayName: CI
@@ -50,7 +53,7 @@ stages:
               sudo apt-get install -y -qq terraform
               terraform version
             displayName: Install Terraform
-            
+
           - script: |
               set -euo pipefail
               terraform fmt -check -recursive
@@ -58,3 +61,55 @@ stages:
               terraform validate
             workingDirectory: infra
             displayName: fmt, init, validate
+            
+  - stage: Publish
+    displayName: Publish to ACR
+    dependsOn: CI
+    condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'), eq(variables['AZURE_ENABLED'], 'true'))
+    jobs:
+      - job: push
+        displayName: Build and push image
+        steps:
+          - task: AzureCLI@2
+            displayName: Build and push to ACR
+            inputs:
+              azureSubscription: azure-devopslab
+              scriptType: bash
+              scriptLocation: inlineScript
+              inlineScript: |
+                set -euo pipefail
+                az acr login --name $(ACR_NAME)
+                IMAGE=$(ACR_NAME).azurecr.io/hello-devops
+                docker build --build-arg APP_VERSION=$(Build.SourceVersion) \
+                  -t $IMAGE:$(Build.SourceVersion) -t $IMAGE:latest ./app
+                docker push $IMAGE:$(Build.SourceVersion)
+                docker push $IMAGE:latest
+
+  - stage: Deploy
+    displayName: Deploy to AKS
+    dependsOn: Publish
+    condition: succeeded()
+    jobs:
+      - deployment: aks
+        displayName: Deploy hello-devops
+        environment: aks-lab          # <- the approval gate lives here
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - checkout: self
+                - task: AzureCLI@2
+                  displayName: kubectl apply and wait for rollout
+                  inputs:
+                    azureSubscription: azure-devopslab
+                    scriptType: bash
+                    scriptLocation: inlineScript
+                    inlineScript: |
+                      set -euo pipefail
+                      az aks get-credentials -g $(AKS_RESOURCE_GROUP) -n $(AKS_NAME) --overwrite-existing
+                      cd k8s/overlays/aks
+                      kustomize edit set image hello-devops=$(ACR_NAME).azurecr.io/hello-devops:$(Build.SourceVersion)
+                      cd -
+                      kubectl apply -k k8s/overlays/aks
+                      kubectl rollout status deployment/hello-devops -n hello-devops --timeout=180s
+                      kubectl get pods,svc -n hello-devops
