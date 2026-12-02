@@ -50,5 +50,10 @@ Passwordless deploy to AKS, least-privilege roles
 README, architecture diagram, cost notes, lab journal, screenshots
 
 ## ✅ Step 10 – Azure DevOps
-
+- Organization + project, GitHub repo connected through the Azure Pipelines GitHub App
+- Microsoft-hosted agent (`ubuntu-latest`), free tier
+- Stages: CI → Publish → Deploy
+- Service connection with workload identity federation (OIDC)
+- Variable group (Library), environment `aks-lab` with manual approval
+- Fork PR builds disabled, `set -euo pipefail` in every script
 ## ⬜ Step 11 - Ansible
