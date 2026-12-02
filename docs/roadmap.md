@@ -49,6 +49,6 @@ Passwordless deploy to AKS, least-privilege roles
 ## ✅ Step 9 – Documentation
 README, architecture diagram, cost notes, lab journal, screenshots
 
-## ⬜ Step 10 – Azure DevOps
+## ✅ Step 10 – Azure DevOps
 
 ## ⬜ Step 11 - Ansible
