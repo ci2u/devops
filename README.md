@@ -34,7 +34,7 @@ flowchart LR
 ```
 
 ## Tech stack
-Python/Flask · Docker · Docker Compose · Kubernetes · Kustomize · Terraform · Azure (ACR, AKS) · GitHub Actions · OIDC
+Python/Flask · Docker · Docker Compose · Kubernetes · Kustomize · Terraform · Azure (ACR, AKS) · GitHub Actions · Azure DevOps (Azure Pipelines) · OIDC
 
 ## Pipeline
 `.github/workflows/ci.yaml` runs on every pull request and on every push to `main`.
@@ -51,13 +51,29 @@ Python/Flask · Docker · Docker Compose · Kubernetes · Kustomize · Terraform
 - `publish` and `deploy` run only when the repo variable `AZURE_ENABLED` is `true`. When the Azure resources are destroyed, I set it to `false`.
 - Every image has an immutable tag (the commit SHA), and `/version` in the running app returns the same SHA in order to trace exactly which commit is running.
 
+## Azure DevOps pipeline (Azure Pipelines)
+The same CI/CD is also implemented in Azure DevOps in `azure-pipelines.yaml` with the code still hosted on GitHub repository.
+
+| Stage | Runs on | What it does |
+|---|---|---|
+| `CI` | PR + main | ruff lint, pytest (results published to the **Tests** tab), docker build, Terraform install + `fmt` / `init` / `validate` |
+| `Publish` | main only | builds the image tagged with the commit SHA and pushes it to ACR |
+| `Deploy` | main only | **waits for manual approval**, then `kubectl apply -k` to AKS and waits for the rollout |
+
+- **Service connection** with *workload identity federation*: passwordless OIDC login to Azure, with no client secret stored.
+- **Variable group** `devopslab` (Library) holds `ACR_NAME`, `AKS_NAME`, `AKS_RESOURCE_GROUP` and the `AZURE_ENABLED` switch.
+- **Environment `aks-lab` with an approval check**: the Deploy stage pauses until I approve it and the environment keeps a history of what was deployed, when and by whom.
+- Builds of pull requests from forks are disabled.
+- Only one platform deploys at a time: the `AZURE_ENABLED` switch is set to `true` in either GitHub or Azure DevOps, never both.
+
 ## Repository layout
 ```
 app/                    Sample python app (web app using Flask), DockerFile
 infra/                  Terraform (resource group, ACR, AKS)  
 k8s/base/               Kubernetes manifests
 k8s/overlays/aks/       Kustomize overlay for AKS
-.github/workflows/      CI/CD pipeline
+.github/workflows/      CI/CD pipeline for GitHub Actions
+azure-pipelines.yaml    Azure DevOps pipeline (CI → Publish → Deploy)
 docs/                   Roadmap and evidence
 
 ## How to run it
@@ -89,7 +105,7 @@ terraform destroy
 gh variable set AZURE_ENABLED --body "false"
 ```
 ## Security choices
-Non-root container, OIDC instead of secrets, least-privilege roles (AcrPush, AcrPull), PR can't deploy.
+Non-root container, OIDC instead of secrets (GitHub federated credential and Azure DevOps workload identity federation), least-privilege roles (AcrPush, AcrPull, AKS Cluster User), PRs can't publish or deploy, manual approval before deploying from Azure DevOps
 
 ## Cost
 The lab is built to be cheap and short-lived:
@@ -109,11 +125,16 @@ The lab is built to be cheap and short-lived:
 
 ![Pipeline run](docs/evidence/2026-11-30/screenshots/Lab08b_deployWorkflow.png)
 
+![Azure DevOps pipeline: CI, Publish, Deploy](docs/evidence/2026-12-02/screenshots/Lab10_AzureDevopsPipeline.png)
+
+![Approval gate before deploy](docs/evidence/2026-12-02/screenshots/Lab10_AzureDevopsPipeline_ApprovalGate.png)
+
 ## Lessons learned
 - Initially **OIDC login failed with `AADSTS700213`.** I registered the federated credential subject as `repo:ci2u/devops:ref:refs/heads/main`, but GitHub sends a subject that includes the numeric owner and repo IDs (`repo:ci2u@<id>/devops@<id>:...`). I copied the exact subject from the error into the credential.
 - **Testing that CI really fails.** I added an unused import on purpose. The linter turned the pipeline red, and removing the import turned it green again.
+- **Azure Pipelines scripts don't stop at the first error.** A multi-line `script:` runs without `set -e`, so a failing command in the middle is ignored and only the last command decides the result. A failing linter could have been hidden by passing tests. I start every script with `set -euo pipefail`. (GitHub Actions uses `bash -e` by default, which is why I hadn't seen this there.)
+- **Terraform isn't on the Microsoft-hosted agent.** The first run failed with `terraform: command not found`, so I added an install step from HashiCorp's apt repository.
 
 ## What I would improve next
 - **Ingress (NGINX)** instead of a public LoadBalancer IP per service.
 - **Remote Terraform state** in Azure Storage, plus the GitHub identity and role assignments managed in Terraform instead of `az` commands.
-- **Approval gate before production** deployment.
