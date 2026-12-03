@@ -1,0 +1,39 @@
+---
+- name: Install nginx
+  ansible.builtin.apt:
+    name: nginx
+    state: present
+
+- name: Reverse proxy config for the app
+  ansible.builtin.template:
+    src: hello-devops.conf.j2
+    dest: /etc/nginx/sites-available/hello-devops.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify:
+    - Validate nginx config
+    - Reload nginx
+
+- name: Enable the app site
+  ansible.builtin.file:
+    src: /etc/nginx/sites-available/hello-devops.conf
+    dest: /etc/nginx/sites-enabled/hello-devops.conf
+    state: link
+  notify:
+    - Validate nginx config
+    - Reload nginx
+
+- name: Disable the default nginx site
+  ansible.builtin.file:
+    path: /etc/nginx/sites-enabled/default
+    state: absent
+  notify:
+    - Validate nginx config
+    - Reload nginx
+
+- name: Make sure nginx is running and starts on boot
+  ansible.builtin.service:
+    name: nginx
+    state: started
+    enabled: true

@@ -1,0 +1,24 @@
+---
+- name: Configure hello-devops web server
+  hosts: web
+  become: true
+  roles:
+    - common
+    - docker
+    - app
+    - nginx
+
+- name: Verify the app from my laptop
+  hosts: web
+  gather_facts: false
+  tasks:
+    - name: Call /healthz through nginx on the public IP
+      ansible.builtin.uri:
+        url: "http://{{ ansible_host }}/healthz"
+        return_content: true
+      delegate_to: localhost
+      register: health
+
+    - name: Show the response
+      ansible.builtin.debug:
+        msg: "{{ health.content }}"

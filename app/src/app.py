@@ -21,7 +21,7 @@ def count_visit():
 @app.get("/")
 def index():
     return jsonify(
-        message=os.getenv("GREETING","Hello!"),
+        message=os.getenv("GREETING","Hello world!"),
         hostname=socket.gethostname(),
         visits=count_visit(),
     )

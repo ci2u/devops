@@ -1,0 +1,5 @@
+---
+app_name: hello-devops
+app_version: "ansible"
+app_greeting: "Hello from Ansible V2!"
+app_port: 8080
