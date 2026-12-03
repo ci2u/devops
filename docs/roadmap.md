@@ -56,4 +56,9 @@ README, architecture diagram, cost notes, lab journal, screenshots
 - Service connection with workload identity federation (OIDC)
 - Variable group (Library), environment `aks-lab` with manual approval
 - Fork PR builds disabled, `set -euo pipefail` in every script
-## ⬜ Step 11 - Ansible
+
+## ✅ Step 11 - Ansible (configure a VM created by Terraform)
+- `infra-vm/`: Terraform for an Ubuntu 24.04 VM, NSG (SSH only from my IP, HTTP open), SSH key login only
+- `ansible/`: inventory, `ansible.cfg`, ad-hoc commands, first playbook with template + handler
+- Roles: common, docker, app (build and run hello-devops container), nginx (reverse proxy)
+- `group_vars` vs role `defaults`, `register`, handler chain (`nginx -t` before reload)
