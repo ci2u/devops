@@ -34,7 +34,7 @@ flowchart LR
 ```
 
 ## Tech stack
-Python/Flask · Docker · Docker Compose · Kubernetes · Kustomize · Terraform · Azure (ACR, AKS) · GitHub Actions · Azure DevOps (Azure Pipelines) · OIDC
+Python/Flask · Docker · Docker Compose · Kubernetes · Kustomize · Terraform · Ansible · Azure (ACR, AKS) · GitHub Actions · Azure DevOps (Azure Pipelines) · OIDC
 
 ## Pipeline
 `.github/workflows/ci.yaml` runs on every pull request and on every push to `main`.
@@ -66,10 +66,34 @@ The same CI/CD is also implemented in Azure DevOps in `azure-pipelines.yaml` wit
 - Builds of pull requests from forks are disabled.
 - Only one platform deploys at a time: the `AZURE_ENABLED` switch is set to `true` in either GitHub or Azure DevOps, never both.
 
+## Ansible: configuring a VM
+Terraform **provisions** a small Ubuntu VM (`infra-vm/`), and Ansible **configures** it (`ansible/`): Docker, the hello-devops container and nginx as a reverse proxy.
+
+```
+Internet ──:80──► nginx ──► 127.0.0.1:8080 ──► hello-devops container
+```
+
+| Role | What it does |
+|---|---|
+| `common` | apt cache, base packages |
+| `docker` | installs Docker and the Python Docker SDK, starts the service |
+| `app` | copies `app/`, builds the image (only when the code changed), runs the container on `127.0.0.1` only |
+| `nginx` | reverse proxy config from a template, validates it with `nginx -t` before reloading |
+
+```bash
+cd infra-vm && terraform apply
+cd ../ansible
+printf "[web]\nvm-devopslab ansible_host=%s\n" "$(terraform -chdir=../infra-vm output -raw public_ip)" > inventory.ini
+ansible-playbook site.yml --check --diff   # dry run (whatif)
+ansible-playbook site.yml                  # apply configuration
+```
+
 ## Repository layout
 ```
 app/                    Sample python app (web app using Flask), DockerFile
-infra/                  Terraform (resource group, ACR, AKS)  
+infra/                  Terraform (resource group, ACR, AKS)
+infra-vm/               Terraform: Ubuntu VM, network, NSG
+ansible/                Ansible playbook and roles
 k8s/base/               Kubernetes manifests
 k8s/overlays/aks/       Kustomize overlay for AKS
 .github/workflows/      CI/CD pipeline for GitHub Actions
