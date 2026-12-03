@@ -1,0 +1,32 @@
+---
+- name: Copy application source to the server
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../app/"
+    dest: "{{ app_dir }}/"
+    owner: root
+    group: root
+    mode: "0644"
+    directory_mode: "0755"
+  register: app_source
+
+- name: Build the Docker image on the server
+  community.docker.docker_image:
+    name: "{{ app_name }}"
+    tag: "{{ app_version }}"
+    source: build
+    build:
+      path: "{{ app_dir }}"
+      args:
+        APP_VERSION: "{{ app_version }}"
+    force_source: "{{ app_source.changed }}"
+
+- name: Run the container (only reachable from the server itself)
+  community.docker.docker_container:
+    name: "{{ app_name }}"
+    image: "{{ app_name }}:{{ app_version }}"
+    state: started
+    restart_policy: unless-stopped
+    published_ports:
+      - "127.0.0.1:{{ app_port }}:8080"
+    env:
+      GREETING: "{{ app_greeting }}"

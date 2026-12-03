@@ -1,37 +1,24 @@
 ---
-- name: Configure web server
+- name: Configure hello-devops web server
   hosts: web
   become: true
+  roles:
+    - common
+    - docker
+    - app
+    - nginx
 
-  vars:
-    site_title: "hello-devops"
-    site_owner: "Lukasz"
-
+- name: Verify the app from my laptop
+  hosts: web
+  gather_facts: false
   tasks:
-    - name: Install nginx
-      ansible.builtin.apt:
-        name: nginx
-        state: present
-        update_cache: true
-        cache_valid_time: 3600
+    - name: Call /healthz through nginx on the public IP
+      ansible.builtin.uri:
+        url: "http://{{ ansible_host }}/healthz"
+        return_content: true
+      delegate_to: localhost
+      register: health
 
-    - name: Deploy home page from template
-      ansible.builtin.template:
-        src: templates/index.html.j2
-        dest: /var/www/html/index.html
-        owner: root
-        group: root
-        mode: "0644"
-      notify: Reload nginx
-
-    - name: Make sure nginx is running and starts on boot
-      ansible.builtin.service:
-        name: nginx
-        state: started
-        enabled: true
-
-  handlers:
-    - name: Reload nginx
-      ansible.builtin.service:
-        name: nginx
-        state: reloaded
+    - name: Show the response
+      ansible.builtin.debug:
+        msg: "{{ health.content }}"

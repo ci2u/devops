@@ -1,0 +1,6 @@
+---
+app_name: hello-devops
+app_version: "dev"
+app_greeting: "Hello!"
+app_port: 8080
+app_dir: "/opt/{{ app_name }}"
